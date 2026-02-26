@@ -43,6 +43,7 @@ COPY bia-visualizer ./bia-visualizer
 
 ENV COMPONENTS_DIR=/app
 ENV PORT=3000
+ENV BASE_PATH=/components
 
 WORKDIR /app/mcp-server
 EXPOSE 3000

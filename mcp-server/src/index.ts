@@ -223,7 +223,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.post("/mcp", async (req: Request, res: Response) => {
+const BASE_PATH = process.env.BASE_PATH || "";
+const router = express.Router();
+
+router.post("/mcp", async (req: Request, res: Response) => {
   try {
     const server = createServer();
     const transport = new StreamableHTTPServerTransport({
@@ -243,15 +246,15 @@ app.post("/mcp", async (req: Request, res: Response) => {
   }
 });
 
-app.get("/mcp", (_req: Request, res: Response) => {
+router.get("/mcp", (_req: Request, res: Response) => {
   res.writeHead(405).end(JSON.stringify({ error: "Method not allowed. Use POST for MCP requests." }));
 });
 
-app.delete("/mcp", (_req: Request, res: Response) => {
+router.delete("/mcp", (_req: Request, res: Response) => {
   res.writeHead(405).end(JSON.stringify({ error: "Method not allowed." }));
 });
 
-app.get("/health", (_req: Request, res: Response) => {
+router.get("/health", (_req: Request, res: Response) => {
   res.json({
     status: "ok",
     server: "bia-components-mcp",
@@ -260,14 +263,15 @@ app.get("/health", (_req: Request, res: Response) => {
   });
 });
 
-app.get("/", (_req: Request, res: Response) => {
+router.get("/", (_req: Request, res: Response) => {
   res.json({
     name: "Bia Components MCP Server",
     description:
       "MCP server providing Bia Design System components for Lovable and other AI tools",
     version: "1.0.0",
-    mcpEndpoint: "/mcp",
-    healthEndpoint: "/health",
+    basePath: BASE_PATH || "/",
+    mcpEndpoint: `${BASE_PATH}/mcp`,
+    healthEndpoint: `${BASE_PATH}/health`,
     components: COMPONENT_METADATA.length,
     tools: [
       "list_components",
@@ -280,11 +284,14 @@ app.get("/", (_req: Request, res: Response) => {
   });
 });
 
+app.use(BASE_PATH, router);
+
 const PORT = parseInt(process.env.PORT || "3000", 10);
 app.listen(PORT, () => {
   console.log(`Bia Components MCP Server running on port ${PORT}`);
-  console.log(`  MCP endpoint: http://localhost:${PORT}/mcp`);
-  console.log(`  Health check: http://localhost:${PORT}/health`);
+  console.log(`  Base path: ${BASE_PATH || "/"}`);
+  console.log(`  MCP endpoint: http://localhost:${PORT}${BASE_PATH}/mcp`);
+  console.log(`  Health check: http://localhost:${PORT}${BASE_PATH}/health`);
   console.log(`  Components dir: ${COMPONENTS_DIR}`);
   console.log(`  Components loaded: ${COMPONENT_METADATA.length}`);
 });
